@@ -10,12 +10,31 @@ export type ClientMessage =
 /**
  * Message statistics
  */
+export interface TokenBreakdownPart {
+  label: string;
+  tokens?: number;
+  chars: number;
+  method: 'estimated' | 'measured' | 'derived_remainder' | 'unavailable';
+}
+
+export interface InputTokenBreakdown {
+  totalInputTokens?: number;
+  isApproximate: boolean;
+  parts: {
+    rawUserText: TokenBreakdownPart;
+    memoryContext: TokenBreakdownPart;
+    soulSystemPrompt: TokenBreakdownPart;
+    wrapperRemainder: TokenBreakdownPart;
+  };
+}
+
 export interface MessageStats {
   model?: string;
   inputTokens?: number;
   outputTokens?: number;
   costCny?: number;
   elapsedMs?: number;
+  inputTokenBreakdown?: InputTokenBreakdown;
 }
 
 /**

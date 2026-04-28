@@ -1,4 +1,6 @@
 // src/types/message.ts
+import type { PromptComposition } from '../agent/types'
+
 export type MessageType = 'text' | 'command' | 'file' | 'image'
 
 export interface Message {
@@ -10,4 +12,5 @@ export interface Message {
   messageId?: string
   chatType?: 'private' | 'group'
   attachments?: unknown[]
+  promptComposition?: PromptComposition
 }

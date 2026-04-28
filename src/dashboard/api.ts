@@ -712,6 +712,43 @@ export async function handleWebSocketMessage(
 
     let textContent = ''
     let thinkingContent = ''
+    let finalStats: {
+      model?: string
+      inputTokens?: number
+      outputTokens?: number
+      costCny?: number
+      elapsedMs?: number
+      inputTokenBreakdown?: {
+        totalInputTokens?: number
+        isApproximate: boolean
+        parts: {
+          rawUserText: {
+            label: string
+            tokens?: number
+            chars: number
+            method: 'estimated' | 'measured' | 'derived_remainder' | 'unavailable'
+          }
+          memoryContext: {
+            label: string
+            tokens?: number
+            chars: number
+            method: 'estimated' | 'measured' | 'derived_remainder' | 'unavailable'
+          }
+          soulSystemPrompt: {
+            label: string
+            tokens?: number
+            chars: number
+            method: 'estimated' | 'measured' | 'derived_remainder' | 'unavailable'
+          }
+          wrapperRemainder: {
+            label: string
+            tokens?: number
+            chars: number
+            method: 'estimated' | 'measured' | 'derived_remainder' | 'unavailable'
+          }
+        }
+      }
+    } | undefined
 
     const reply = async (replyContent: string) => {
       textContent = replyContent
@@ -760,6 +797,36 @@ export async function handleWebSocketMessage(
             outputTokens?: number
             costCny?: number
             elapsedMs?: number
+            inputTokenBreakdown?: {
+              totalInputTokens?: number
+              isApproximate: boolean
+              parts: {
+                rawUserText: {
+                  label: string
+                  tokens?: number
+                  chars: number
+                  method: 'estimated' | 'measured' | 'derived_remainder' | 'unavailable'
+                }
+                memoryContext: {
+                  label: string
+                  tokens?: number
+                  chars: number
+                  method: 'estimated' | 'measured' | 'derived_remainder' | 'unavailable'
+                }
+                soulSystemPrompt: {
+                  label: string
+                  tokens?: number
+                  chars: number
+                  method: 'estimated' | 'measured' | 'derived_remainder' | 'unavailable'
+                }
+                wrapperRemainder: {
+                  label: string
+                  tokens?: number
+                  chars: number
+                  method: 'estimated' | 'measured' | 'derived_remainder' | 'unavailable'
+                }
+              }
+            }
           }
           if (response.inputTokens !== undefined && response.outputTokens !== undefined) {
             await tokenStats.record({
@@ -771,6 +838,14 @@ export async function handleWebSocketMessage(
               costCny: response.costCny,
             })
           }
+          finalStats = {
+            model: response.model,
+            inputTokens: response.inputTokens,
+            outputTokens: response.outputTokens,
+            costCny: response.costCny,
+            elapsedMs: response.elapsedMs,
+            inputTokenBreakdown: response.inputTokenBreakdown,
+          }
           sendToClient(ws, {
             type: 'stream_stats',
             sessionId,
@@ -780,6 +855,7 @@ export async function handleWebSocketMessage(
               outputTokens: response.outputTokens,
               costCny: response.costCny,
               elapsedMs: response.elapsedMs,
+              inputTokenBreakdown: response.inputTokenBreakdown,
             },
           })
         }
@@ -797,6 +873,7 @@ export async function handleWebSocketMessage(
           content: textContent,
           timestamp: Date.now(),
           thinkingContent: thinkingContent || undefined,
+          stats: finalStats,
         })
       }
     }

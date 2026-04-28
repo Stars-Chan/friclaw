@@ -206,11 +206,23 @@ export class Dispatcher {
           activeThreadId: session.threadId,
         },
       })
-      if (!context.promptBlock) return message
+      if (!context.promptBlock) {
+        return {
+          ...message,
+          promptComposition: {
+            originalUserText: message.content,
+          },
+        }
+      }
 
       return {
         ...message,
         content: `${context.promptBlock}\n\n[User Request]\n${message.content}`,
+        promptComposition: {
+          originalUserText: message.content,
+          memoryPromptBlock: context.promptBlock,
+          memoryDiagnostics: context.diagnostics,
+        },
       }
     } catch (error) {
       log.warn({ error }, 'Failed to build runtime memory context')

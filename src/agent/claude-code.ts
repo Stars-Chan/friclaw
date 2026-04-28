@@ -4,6 +4,7 @@ import type { Agent, StreamHandler } from '../dispatcher'
 import type { Session } from '../session/types'
 import type { Message } from '../types/message'
 import type { AgentStreamEvent, RunRequest, RunResponseStats } from './types'
+import { buildInputTokenBreakdown } from './token-breakdown'
 import { readLines, buildContent } from './utils'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -173,6 +174,12 @@ export async function runClaudeCodePrompt(
         const costCny = resultEvt.cost_usd
           ? resultEvt.cost_usd * 7.2
           : calculateCost(inputTokens, outputTokens)
+      const inputTokenBreakdown = buildInputTokenBreakdown({
+        totalInputTokens: inputTokens,
+        originalUserText: request.promptComposition?.originalUserText ?? request.text,
+        memoryPromptBlock: request.promptComposition?.memoryPromptBlock,
+        soulSystemPrompt: options.soulContent,
+      })
         return {
           text: typeof event.result === 'string' ? event.result : '',
           sessionId: resultEvt.session_id ?? '',
@@ -181,6 +188,7 @@ export async function runClaudeCodePrompt(
           inputTokens,
           outputTokens,
           costCny,
+          inputTokenBreakdown,
         }
       }
     }
@@ -220,6 +228,7 @@ export class ClaudeCodeAgent implements Agent {
       conversationId: session.id,
       workspaceDir: session.workspaceDir,
       text: message.content,
+      promptComposition: message.promptComposition,
       chatId: message.chatId,
       platform: message.platform,
       userId: message.userId,
@@ -361,6 +370,13 @@ export class ClaudeCodeAgent implements Agent {
             }, 'Claude Code returned zero tokens - possible issue')
           }
 
+          const inputTokenBreakdown = buildInputTokenBreakdown({
+            totalInputTokens: inputTokens,
+            originalUserText: request.promptComposition?.originalUserText,
+            memoryPromptBlock: request.promptComposition?.memoryPromptBlock,
+            soulSystemPrompt: this.soulContent,
+          })
+
           yield {
             type: 'done',
             response: {
@@ -371,6 +387,7 @@ export class ClaudeCodeAgent implements Agent {
               inputTokens,
               outputTokens,
               costCny,
+              inputTokenBreakdown,
             }
           }
           break

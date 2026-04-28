@@ -10,9 +10,24 @@ interface MessageBubbleProps {
   message: Message;
 }
 
+function formatBreakdownMethod(method: 'estimated' | 'measured' | 'derived_remainder' | 'unavailable'): string {
+  switch (method) {
+    case 'estimated':
+      return '估算'
+    case 'measured':
+      return '实测'
+    case 'derived_remainder':
+      return '剩余推导'
+    default:
+      return '不可用'
+  }
+}
+
 export function MessageBubble({ message }: MessageBubbleProps) {
   const isUser = message.role === 'user';
   const [isThinkingExpanded, setIsThinkingExpanded] = useState(false);
+  const [isTokenBreakdownExpanded, setIsTokenBreakdownExpanded] = useState(false);
+  const tokenBreakdown = message.stats?.inputTokenBreakdown;
 
   return (
     <div className={`flex gap-3 ${isUser ? 'flex-row-reverse' : ''}`}>
@@ -131,14 +146,54 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           </div>
         </div>
         {!isUser && message.stats && (
-          <div className="mt-2 text-xs text-gray-400">
-            {[
-              message.stats.elapsedMs && `${(message.stats.elapsedMs / 1000).toFixed(1)}s`,
-              message.stats.inputTokens && `${message.stats.inputTokens} in`,
-              message.stats.outputTokens && `${message.stats.outputTokens} out`,
-              message.stats.costCny && `¥${message.stats.costCny.toFixed(4)}`,
-              message.stats.model,
-            ].filter(Boolean).join(' · ')}
+          <div className="mt-2 text-xs text-gray-400 space-y-2">
+            <div>
+              {[
+                message.stats.elapsedMs && `${(message.stats.elapsedMs / 1000).toFixed(1)}s`,
+                message.stats.inputTokens && `${message.stats.inputTokens} in`,
+                message.stats.outputTokens && `${message.stats.outputTokens} out`,
+                message.stats.costCny && `¥${message.stats.costCny.toFixed(4)}`,
+                message.stats.model,
+              ].filter(Boolean).join(' · ')}
+            </div>
+            {tokenBreakdown && (
+              <div className="border border-gray-800 rounded-lg overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setIsTokenBreakdownExpanded(!isTokenBreakdownExpanded)}
+                  className="w-full px-3 py-2 bg-gray-900/40 hover:bg-gray-900/60 flex items-center gap-2 text-left transition-colors"
+                >
+                  {isTokenBreakdownExpanded ? (
+                    <ChevronDown className="w-4 h-4" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4" />
+                  )}
+                  <span className="font-medium text-gray-300">Input token 拆解</span>
+                  {tokenBreakdown.isApproximate && (
+                    <span className="text-[11px] text-amber-400">含估算</span>
+                  )}
+                </button>
+                {isTokenBreakdownExpanded && (
+                  <div className="px-3 py-2 bg-gray-900/20 space-y-2">
+                    {Object.values(tokenBreakdown.parts).map((part) => (
+                      <div key={part.label} className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="text-gray-200">{part.label}</div>
+                          <div className="text-[11px] text-gray-500">{formatBreakdownMethod(part.method)} · {part.chars} chars</div>
+                        </div>
+                        <div className="text-gray-300 whitespace-nowrap">
+                          {part.tokens ?? '—'} tok
+                        </div>
+                      </div>
+                    ))}
+                    <div className="pt-2 border-t border-gray-800 flex items-center justify-between text-gray-300">
+                      <span>总输入</span>
+                      <span>{tokenBreakdown.totalInputTokens ?? message.stats.inputTokens ?? '—'} tok</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
